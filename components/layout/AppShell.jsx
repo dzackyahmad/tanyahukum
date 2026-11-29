@@ -3,6 +3,7 @@ import ProfileModal from "@/components/features/profile/ProfileModal";
 import SubscriptionList from "@/components/features/subscription/SubscriptionList";
 import AuthModal from "@/components/features/auth/AuthModal";
 import AdminProfileModal from "@/components/features/profileAdmin/AdminProfileModal";
+import TermsConsentGate from "@/components/features/legal/TermsConsentGate";
 
 /**
  * AppShell provides the core layout structure for all main pages (Chatbot, Dashboard, Admin, etc.).
@@ -127,6 +128,9 @@ export default function AppShell({
 
         </div>
       </div>
+
+      {/* Akun baru wajib menyetujui S&K dan Kebijakan Privasi sebelum memakai aplikasi */}
+      {!isAdmin && <TermsConsentGate user={user} />}
 
       {/* MODAL SYSTEM */}
       {customModals ? (
