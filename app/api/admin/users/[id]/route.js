@@ -48,6 +48,35 @@ export async function DELETE(request, { params }) {
   }
 }
 
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// Validasi isi PATCH (berurutan) → pesan error, atau null bila valid
+function patchError(id, body, adminId) {
+  if (!id || !UUID_REGEX.test(id)) return "ID tidak valid";
+  const fieldError = validateUserAdminFields(body);
+  if (fieldError) return fieldError;
+  // Cegah admin menurunkan role akunnya sendiri (risiko tidak ada admin tersisa)
+  if (id === adminId && body.role && body.role !== 'ADMIN') return "Tidak bisa menurunkan role akun Anda sendiri";
+  // avatarUrl (jika diisi) harus URL http/https
+  if (body.avatarUrl && !isSafeHttpUrl(body.avatarUrl)) return "URL Avatar tidak valid";
+  return null;
+}
+
+// Normalisasi email (jika diubah) agar konsisten dengan register/login → { email } atau { error }
+function normalizedEmail(raw) {
+  if (raw === undefined || raw === null || raw === '') return {};
+  const email = String(raw).trim().toLowerCase();
+  return EMAIL_REGEX.test(email) ? { email } : { error: "Format email tidak valid" };
+}
+
+// Tier diubah admin → masa berlaku 30 hari dihapus (PRO dari admin tanpa tanggal berakhir).
+// Form admin bisa mengirim tier yang sama saat mengedit nama; itu tidak mengubah masa berlaku.
+async function proExpiryAfterTierChange(id, tier) {
+  if (!tier) return undefined;
+  const current = await prisma.user.findUnique({ where: { id }, select: { tier: true } });
+  return current && current.tier !== tier ? null : undefined;
+}
+
 export async function PATCH(request, { params }) {
   try {
     const auth = await requireAdmin();
@@ -56,43 +85,17 @@ export async function PATCH(request, { params }) {
     const { id } = await params;
     const body = await request.json();
 
-    // Validasi UUID (sama seperti logic DELETE-mu)
-    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-    if (!id || !uuidRegex.test(id)) {
-      return NextResponse.json({ error: "ID tidak valid" }, { status: 400 });
+    const invalid = patchError(id, body, auth.user.id);
+    if (invalid) {
+      return NextResponse.json({ error: invalid }, { status: 400 });
     }
 
-    const fieldError = validateUserAdminFields(body);
-    if (fieldError) {
-      return NextResponse.json({ error: fieldError }, { status: 400 });
+    const { email, error: emailError } = normalizedEmail(body.email);
+    if (emailError) {
+      return NextResponse.json({ error: emailError }, { status: 400 });
     }
 
-    // Cegah admin menurunkan role akunnya sendiri (risiko tidak ada admin tersisa)
-    if (id === auth.user.id && body.role && body.role !== 'ADMIN') {
-      return NextResponse.json({ error: "Tidak bisa menurunkan role akun Anda sendiri" }, { status: 400 });
-    }
-
-    // avatarUrl (jika diisi) harus URL http/https
-    if (body.avatarUrl && !isSafeHttpUrl(body.avatarUrl)) {
-      return NextResponse.json({ error: "URL Avatar tidak valid" }, { status: 400 });
-    }
-
-    // Normalisasi email (jika diubah) agar konsisten dengan register/login
-    let email;
-    if (body.email !== undefined && body.email !== null && body.email !== '') {
-      email = String(body.email).trim().toLowerCase();
-      if (!EMAIL_REGEX.test(email)) {
-        return NextResponse.json({ error: "Format email tidak valid" }, { status: 400 });
-      }
-    }
-
-    // Tier diubah admin → masa berlaku 30 hari dihapus (PRO dari admin tanpa tanggal berakhir).
-    // Form admin bisa mengirim tier yang sama saat mengedit nama; itu tidak mengubah masa berlaku.
-    let proExpiresAt;
-    if (body.tier) {
-      const current = await prisma.user.findUnique({ where: { id }, select: { tier: true } });
-      if (current && current.tier !== body.tier) proExpiresAt = null;
-    }
+    const proExpiresAt = await proExpiryAfterTierChange(id, body.tier);
 
     // Update data di database
     const updatedUser = await prisma.user.update({

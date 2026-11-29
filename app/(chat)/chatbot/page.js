@@ -11,6 +11,7 @@ import AppShell from "@/components/layout/AppShell";
 import OnboardingTour from "@/components/features/onboarding/OnboardingTour";
 
 import { getProfile } from "@/src/lib/profile";
+import { useTermsSettled } from "@/src/lib/termsConsent";
 
 export default function ChatbotPage() {
   const [isOpen, setIsOpen] = useState(true);
@@ -18,6 +19,8 @@ export default function ChatbotPage() {
   // AUTH
   const [user, setUser] = useState(null);
   const [showToast, setShowToast] = useState(false);
+  // Tur pengenalan baru ditawarkan setelah S&K dan Kebijakan Privasi disetujui (TermsConsentGate)
+  const termsSettled = useTermsSettled(user?.id);
 
   // ==============================
   // LOAD USER (API BASED)
@@ -75,7 +78,7 @@ export default function ChatbotPage() {
     >
       <AboutModal onOpenAuth={(mode) => window.dispatchEvent(new CustomEvent("open-auth", { detail: { mode: mode || "login" } }))} />
       
-      <OnboardingTour user={user} />
+      <OnboardingTour user={termsSettled ? user : null} />
 
       <ChatArea
         user={user}

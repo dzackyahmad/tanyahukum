@@ -21,7 +21,8 @@ function Inline({ text }) {
   });
 }
 
-function Block({ block }) {
+// Dipakai juga oleh layar persetujuan (TermsConsentGate)
+export function Block({ block }) {
   if (typeof block === "string") {
     return <p className="leading-relaxed"><Inline text={block} /></p>;
   }
