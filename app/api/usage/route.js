@@ -18,6 +18,65 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const MODELS = [...new Map(Object.values(MODE_CONFIG).map((c) => [c.model, c.provider])).entries()]
   .map(([model, provider]) => ({ model, provider }));
 
+// Tabel ModelStatus (dibagi antar instance) diutamakan; memori instance ini sebagai cadangan.
+// Cooldown yang berakhir paling akhir dipakai, beserta alasannya.
+function cooldownState(model, row, now) {
+  const memCooldown = cooldownOf(model, now.getTime());
+  const dbCooldownUntil = row?.cooldownUntil && new Date(row.cooldownUntil) > now ? new Date(row.cooldownUntil) : null;
+  const until = [dbCooldownUntil, memCooldown && new Date(memCooldown.until)].filter(Boolean).sort((a, b) => b - a)[0];
+  if (!until) return { until: null, reason: null };
+  const fromMemory = memCooldown && memCooldown.until === until.getTime();
+  return { until, reason: (fromMemory ? memCooldown.reason : row?.cooldownReason) || null };
+}
+
+// Sisa batas Groq terbaru: memori instance ini bila lebih baru dari tabel ModelStatus
+function rateLimitState(model, row) {
+  const mem = rateLimitSnapshot(model);
+  const rowObserved = row?.observedAt ? new Date(row.observedAt).getTime() : 0;
+  if (mem && mem.observedAt > rowObserved) return mem;
+  if (!row?.observedAt) return null;
+  return {
+    limitRequests: row.limitRequests, remainingRequests: row.remainingRequests,
+    limitTokens: row.limitTokens, remainingTokens: row.remainingTokens,
+    resetTokens: row.resetTokens, observedAt: rowObserved,
+  };
+}
+
+function availabilityOf({ model, provider }, { row, now, geminiToday, geminiLimits }) {
+  const name = modelName(model);
+  // Model Groq tanpa GROQ_API_KEY di server ini tidak pernah dipanggil → dikunci di menu
+  if (provider === "groq" && !process.env.GROQ_API_KEY) {
+    return { model, name, provider, status: "dibatasi", cooldownUntil: null, cooldownReason: "not_configured", rateLimit: null, daily: null };
+  }
+  const { until, reason } = cooldownState(model, row, now);
+  const rate = rateLimitState(model, row);
+  return {
+    model,
+    name,
+    provider,
+    status: until ? "dibatasi" : "tersedia",
+    cooldownUntil: until ? until.toISOString() : null,
+    cooldownReason: reason,
+    rateLimit: provider === "groq" && rate ? { ...rate, observedAt: new Date(rate.observedAt).toISOString() } : null,
+    // Pemakaian harian seluruh aplikasi; warning = ≥ 70% (Groq aktual, Gemini estimasi bila batasnya diisi di env)
+    daily: dailyUsageLevel({ provider, snapshot: rate, used: geminiToday.get(model) ?? 0, limit: geminiLimits.get(model), now: now.getTime() }),
+  };
+}
+
+// Model dengan pemakaian hari ini & 30 hari terakhir (token dari laporan penyedia)
+function modelUsage({ model, provider }, today, month) {
+  const m = month.get(model);
+  return {
+    model,
+    name: modelName(model),
+    provider,
+    today: today.get(model) || 0,
+    last30Days: m?._count._all || 0,
+    inputTokens: m?._sum.inputTokens ?? 0,
+    outputTokens: m?._sum.outputTokens ?? 0,
+  };
+}
+
 export async function GET() {
   try {
     const session = await getSession();
@@ -66,18 +125,7 @@ export async function GET() {
 
     const today = new Map(todayByModel.map((r) => [r.model, r._count._all]));
     const month = new Map(monthByModel.map((r) => [r.model, r]));
-    const models = MODELS.map(({ model, provider }) => {
-      const m = month.get(model);
-      return {
-        model,
-        name: modelName(model),
-        provider,
-        today: today.get(model) || 0,
-        last30Days: m?._count._all || 0,
-        inputTokens: m?._sum.inputTokens ?? 0,
-        outputTokens: m?._sum.outputTokens ?? 0,
-      };
-    });
+    const models = MODELS.map((m) => modelUsage(m, today, month));
     // Pertanyaan sebelum pencatatan model dimulai, atau model yang tidak dikenal lagi
     const known = new Set(MODELS.map((m) => m.model));
     const untracked = {
@@ -85,42 +133,7 @@ export async function GET() {
       last30Days: monthByModel.filter((r) => !known.has(r.model)).reduce((n, r) => n + r._count._all, 0),
     };
 
-    // Tabel ModelStatus (dibagi antar instance) diutamakan; memori instance ini sebagai cadangan.
-    const availability = MODELS.map(({ model, provider }) => {
-      const row = statuses.get(model);
-      const memCooldown = cooldownOf(model, now.getTime());
-      const dbCooldownUntil = row?.cooldownUntil && new Date(row.cooldownUntil) > now ? new Date(row.cooldownUntil) : null;
-      const until = [dbCooldownUntil, memCooldown && new Date(memCooldown.until)].filter(Boolean).sort((a, b) => b - a)[0];
-      const reason = until
-        ? (memCooldown && memCooldown.until === until.getTime() ? memCooldown.reason : row?.cooldownReason) || null
-        : null;
-      const mem = rateLimitSnapshot(model);
-      const rowObserved = row?.observedAt ? new Date(row.observedAt).getTime() : 0;
-      const rate = mem && mem.observedAt > rowObserved
-        ? mem
-        : row?.observedAt
-          ? {
-              limitRequests: row.limitRequests, remainingRequests: row.remainingRequests,
-              limitTokens: row.limitTokens, remainingTokens: row.remainingTokens,
-              resetTokens: row.resetTokens, observedAt: rowObserved,
-            }
-          : null;
-      // Model Groq tanpa GROQ_API_KEY di server ini tidak pernah dipanggil → dikunci di menu
-      if (provider === "groq" && !process.env.GROQ_API_KEY) {
-        return { model, name: modelName(model), provider, status: "dibatasi", cooldownUntil: null, cooldownReason: "not_configured", rateLimit: null, daily: null };
-      }
-      return {
-        model,
-        name: modelName(model),
-        provider,
-        status: until ? "dibatasi" : "tersedia",
-        cooldownUntil: until ? until.toISOString() : null,
-        cooldownReason: reason,
-        rateLimit: provider === "groq" && rate ? { ...rate, observedAt: new Date(rate.observedAt).toISOString() } : null,
-        // Pemakaian harian seluruh aplikasi; warning = ≥ 70% (Groq aktual, Gemini estimasi bila batasnya diisi di env)
-        daily: dailyUsageLevel({ provider, snapshot: rate, used: geminiToday.get(model) ?? 0, limit: geminiLimits.get(model), now: now.getTime() }),
-      };
-    });
+    const availability = MODELS.map((m) => availabilityOf(m, { row: statuses.get(m.model), now, geminiToday, geminiLimits }));
 
     return NextResponse.json({
       generatedAt: now.toISOString(),

@@ -31,6 +31,8 @@ export async function GET(request) {
         promptLimit: true,
         personalContext: true,
         proExpiresAt: true,
+        // Penentu layar persetujuan S&K untuk akun baru (TermsConsentGate)
+        createdAt: true,
       },
     });
 
@@ -114,6 +116,66 @@ export async function GET(request) {
 // ==========================
 // PATCH PROFILE
 // ==========================
+// Setiap kolom divalidasi oleh fungsinya sendiri dan dicek berurutan (nama → avatar → email →
+// password → konteks personal). Hasilnya: data yang diubah, atau { fail } berisi pesan error.
+const fail = (error, status = 400) => ({ fail: { error, status } });
+
+function nameChange(name) {
+  if (!name) return {};
+  if (typeof name !== "string" || name.trim().length > 100) return fail("Nama maksimal 100 karakter");
+  return { name: name.trim() };
+}
+
+function avatarChange(avatarUrl) {
+  if (avatarUrl === undefined) return {};
+  if (avatarUrl !== null && !isSafeHttpUrl(avatarUrl)) return fail("URL Avatar tidak valid");
+  return { avatarUrl };
+}
+
+function emailChange(email, currentEmail) {
+  if (!email) return {};
+  // Normalisasi sama seperti register/login supaya user tetap bisa login
+  const normalizedEmail = typeof email === "string" ? email.trim().toLowerCase() : "";
+  if (!EMAIL_REGEX.test(normalizedEmail)) return fail("Format email tidak valid");
+  return normalizedEmail !== currentEmail ? { email: normalizedEmail } : {};
+}
+
+async function passwordChange(currentPassword, newPassword, passwordHash) {
+  if (!newPassword) return {};
+  if (!currentPassword) return fail("Password lama wajib diisi");
+  // Akun Google tidak punya password lokal
+  if (!passwordHash) return fail("Akun ini login dengan Google dan tidak memiliki password.");
+  if (!(await bcrypt.compare(currentPassword, passwordHash))) return fail("Password lama salah", 401);
+  if (newPassword.length < 8) return fail("Password minimal 8 karakter");
+  const salt = await bcrypt.genSalt(10);
+  return { passwordHash: await bcrypt.hash(newPassword, salt) };
+}
+
+function personalContextChange(personalContext) {
+  if (personalContext === undefined) return {};
+  if (personalContext !== null && (typeof personalContext !== "string" || personalContext.length > 500)) {
+    return fail("Konteks personal maksimal 500 karakter.");
+  }
+  return { personalContext };
+}
+
+async function collectProfileChanges(body, existingUser) {
+  const steps = [
+    () => nameChange(body.name),
+    () => avatarChange(body.avatarUrl),
+    () => emailChange(body.email, existingUser.email),
+    () => passwordChange(body.currentPassword, body.newPassword, existingUser.passwordHash),
+    () => personalContextChange(body.personalContext),
+  ];
+  const updateData = {};
+  for (const step of steps) {
+    const result = await step();
+    if (result.fail) return result;
+    Object.assign(updateData, result);
+  }
+  return { updateData };
+}
+
 export async function PATCH(request) {
   try {
     const token = request.cookies.get("token")?.value;
@@ -141,88 +203,12 @@ export async function PATCH(request) {
       );
     }
 
-    const updateData = {};
-
-    if (name) {
-      if (typeof name !== "string" || name.trim().length > 100) {
-        return NextResponse.json(
-          { error: "Nama maksimal 100 karakter" },
-          { status: 400 }
-        );
-      }
-      updateData.name = name.trim();
+    const changes = await collectProfileChanges({ name, email, currentPassword, newPassword, avatarUrl, personalContext }, existingUser);
+    if (changes.fail) {
+      return NextResponse.json({ error: changes.fail.error }, { status: changes.fail.status });
     }
 
-    if (avatarUrl !== undefined) {
-      if (avatarUrl !== null && !isSafeHttpUrl(avatarUrl)) {
-        return NextResponse.json(
-          { error: "URL Avatar tidak valid" },
-          { status: 400 }
-        );
-      }
-      updateData.avatarUrl = avatarUrl;
-    }
-
-    if (email) {
-      // Normalisasi sama seperti register/login supaya user tetap bisa login
-      const normalizedEmail = typeof email === "string" ? email.trim().toLowerCase() : "";
-      if (!EMAIL_REGEX.test(normalizedEmail)) {
-        return NextResponse.json(
-          { error: "Format email tidak valid" },
-          { status: 400 }
-        );
-      }
-      if (normalizedEmail !== existingUser.email) {
-        updateData.email = normalizedEmail;
-      }
-    }
-
-    if (newPassword) {
-      if (!currentPassword) {
-        return NextResponse.json(
-          { error: "Password lama wajib diisi" },
-          { status: 400 }
-        );
-      }
-
-      // Akun Google tidak punya password lokal
-      if (!existingUser.passwordHash) {
-        return NextResponse.json(
-          { error: "Akun ini login dengan Google dan tidak memiliki password." },
-          { status: 400 }
-        );
-      }
-
-      const isMatch = await bcrypt.compare(currentPassword, existingUser.passwordHash);
-      if (!isMatch) {
-        return NextResponse.json(
-          { error: "Password lama salah" },
-          { status: 401 }
-        );
-      }
-
-      if (newPassword.length < 8) {
-        return NextResponse.json(
-          { error: "Password minimal 8 karakter" },
-          { status: 400 }
-        );
-      }
-
-      const salt = await bcrypt.genSalt(10);
-      updateData.passwordHash = await bcrypt.hash(newPassword, salt);
-    }
-
-    if (personalContext !== undefined) {
-      if (personalContext !== null && (typeof personalContext !== "string" || personalContext.length > 500)) {
-        return NextResponse.json(
-          { error: "Konteks personal maksimal 500 karakter." },
-          { status: 400 }
-        );
-      }
-      updateData.personalContext = personalContext;
-    }
-
-    if (Object.keys(updateData).length === 0) {
+    if (Object.keys(changes.updateData).length === 0) {
       return NextResponse.json(
         { error: "Tidak ada perubahan data" },
         { status: 400 }
@@ -231,7 +217,7 @@ export async function PATCH(request) {
 
     const updatedUser = await prisma.user.update({
       where: { id: payload.userId },
-      data: updateData,
+      data: changes.updateData,
       select: {
         id: true,
         name: true,
