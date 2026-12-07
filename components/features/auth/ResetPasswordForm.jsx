@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { resetPassword } from "../../../src/lib/auth";
+import { resetPassword } from "@/lib/client/auth";
 
 export default function ResetPasswordForm() {
   const router = useRouter();

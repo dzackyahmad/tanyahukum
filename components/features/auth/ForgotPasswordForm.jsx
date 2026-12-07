@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { requestPasswordReset } from "../../../src/lib/auth";
+import { requestPasswordReset } from "@/lib/client/auth";
 
 export default function ForgotPasswordForm({ onSwitchToLogin }) {
   const [email, setEmail] = useState("");

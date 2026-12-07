@@ -1,7 +1,7 @@
-import { createAdminClient } from "@/utils/supabase/server";
+import { createAdminClient } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
-import { verifyToken } from "@/src/lib/auth-server";
+import { verifyToken } from "@/lib/auth-server";
 
 // Cek signature biner JPEG / PNG / WEBP
 function isAllowedImageBuffer(buf) {

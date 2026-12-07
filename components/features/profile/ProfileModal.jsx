@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import ProfileCard from "./ProfileCard";
-import { getProfile, updateProfile, logout, deleteAccount } from "@/src/lib/profile";
-import { deleteAllChats } from "@/src/lib/chat";
+import { getProfile, updateProfile, logout, deleteAccount } from "@/lib/client/profile";
+import { deleteAllChats } from "@/lib/client/chat";
 import LogoutConfirmModal from "./LogoutConfirmModal";
 import UsagePanel from "./UsagePanel";
 import { createPortal } from "react-dom";

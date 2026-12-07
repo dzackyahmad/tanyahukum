@@ -65,14 +65,14 @@ try {
 // S3: Auth mismatch (jose vs jsonwebtoken) risk
 try {
   const jose = read('lib/auth.js');
-  const jwt = read('src/lib/auth-server.js');
+  const jwt = read('lib/auth-server.js');
   if (jose.includes('jose') && jwt.includes('jsonwebtoken')) {
     findings.push(
       finding({
         id: 'S3',
         severity: 'HIGH',
         title: 'Mixed JWT libraries may cause verification inconsistencies',
-        evidence: 'lib/auth.js uses jose; src/lib/auth-server.js uses jsonwebtoken',
+        evidence: 'lib/auth.js uses jose; lib/auth-server.js uses jsonwebtoken',
         recommendation:
           'Standardize on one JWT implementation (prefer jose for edge compatibility) and ensure issuer/audience/alg are consistent across middleware + API routes.',
       })

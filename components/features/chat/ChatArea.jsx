@@ -16,8 +16,8 @@ import {
   getCurrentConversationId,
   getChatMessages,
   setActiveConversation
-} from "@/src/lib/chat";
-import { saveProcess, getProcess } from "@/src/lib/processCache";
+} from "@/lib/client/chat";
+import { saveProcess, getProcess } from "@/lib/client/processCache";
 
 // RANDOM TEXT
 const EMPTY_TITLES = [

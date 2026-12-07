@@ -1,4 +1,4 @@
-import { createClient } from "@/utils/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
 
 // Opsi hapus cookie JWT (auth utama pakai JWT, bukan hanya Supabase)

@@ -8,7 +8,7 @@ import AdminHeader from "@/components/layout/AdminHeader";
 import AppShell from "@/components/layout/AppShell";
 
 // 2. Fitur Khusus Halaman Manage User
-import AdminUserList from "@/components/features/userAdmin/AdminUserList";
+import AdminUserList from "@/components/admin/users/AdminUserList";
 
 export default function ManageUserPage() {
   const [isOpen, setIsOpen] = useState(true);

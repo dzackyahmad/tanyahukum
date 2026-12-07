@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import bcrypt from "bcrypt";
-import { verifyToken } from "../../../src/lib/auth-server";
+import { verifyToken } from "@/lib/auth-server";
 import { EMAIL_REGEX, isSafeHttpUrl } from "@/lib/security";
 import { downgradeIfExpired, proExpiryAfterPayment, FREE_PROMPT_LIMIT } from "@/lib/subscription";
 // ==========================

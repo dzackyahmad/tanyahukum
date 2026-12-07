@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import ProfileModal from "@/components/features/profile/ProfileModal";
 import SubscriptionList from "@/components/features/subscription/SubscriptionList";
 import AuthModal from "@/components/features/auth/AuthModal";
-import AdminProfileModal from "@/components/features/profileAdmin/AdminProfileModal";
+import AdminProfileModal from "@/components/admin/profile/AdminProfileModal";
 import TermsConsentGate from "@/components/features/legal/TermsConsentGate";
 
 /**
@@ -34,7 +34,7 @@ export default function AppShell({
 
       // 2. Selalu fetch data terbaru dari DB untuk memastikan status (Tier PRO, dsb) sinkron
       try {
-        const { getProfile } = await import("@/src/lib/profile");
+        const { getProfile } = await import("@/lib/client/profile");
         const freshData = await getProfile();
         
         if (freshData) {
