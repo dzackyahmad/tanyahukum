@@ -11,6 +11,6 @@ Generated: 2026-10-16T04:50:49.481Z
 ### S3 — Mixed JWT libraries may cause verification inconsistencies
 
 - **Severity**: HIGH
-- **Evidence**: `lib/auth.js uses jose; src/lib/auth-server.js uses jsonwebtoken`
+- **Evidence**: `lib/auth.js uses jose; lib/auth-server.js uses jsonwebtoken`
 - **Recommendation**: Standardize on one JWT implementation (prefer jose for edge compatibility) and ensure issuer/audience/alg are consistent across middleware + API routes.
 

@@ -7,7 +7,7 @@ import { createPortal } from "react-dom";
 import SubscriptionSelect from "./SubscriptionSelect";
 import SubscriptionSummary from "./SubscriptionSummary";
 
-import { createCheckout } from "@/src/lib/payment";
+import { createCheckout } from "@/lib/client/payment";
 
 export default function SubscriptionList({ user, onComplete }) {
   const [selected, setSelected] = useState("pro");

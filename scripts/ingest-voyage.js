@@ -177,13 +177,13 @@ async function checkVoyageAI(voyageClient) {
 // ═══════════════════════════════════════════════════════════════
 async function loadPDFs() {
   logSeparator("PHASE 3 — Load PDF dengan LlamaParse");
-  const docsPath = path.join(__dirname, "../docs");
+  const docsPath = path.join(__dirname, "../docs/korpus-regulasi");
 
   if (!fs.existsSync(docsPath))
-    throw new Error(`Folder 'docs' tidak ditemukan: ${docsPath}`);
+    throw new Error(`Folder 'docs/korpus-regulasi' tidak ditemukan: ${docsPath}`);
 
   const files = fs.readdirSync(docsPath).filter((f) => f.endsWith(".pdf"));
-  if (files.length === 0) throw new Error("Tidak ada file PDF di folder 'docs'.");
+  if (files.length === 0) throw new Error("Tidak ada file PDF di folder 'docs/korpus-regulasi'.");
 
   log("📁", `${files.length} file ditemukan:`, files);
 

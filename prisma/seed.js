@@ -1,5 +1,5 @@
 // prisma/seed.js
-import { prisma } from "../src/lib/prisma.js"; // Tetap gunakan ini
+import { prisma } from "../lib/prisma.js"; // Tetap gunakan ini
 import bcrypt from "bcryptjs";
 
 async function main() {

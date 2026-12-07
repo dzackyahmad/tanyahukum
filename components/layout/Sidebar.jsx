@@ -10,7 +10,7 @@ import {
   setActiveConversation,
   renameChat,
   deleteChat,
-} from "@/src/lib/chat";
+} from "@/lib/client/chat";
 
 /* ===== MENU ===== */
 const MENU = [

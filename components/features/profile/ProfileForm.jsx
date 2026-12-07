@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { getProfile, updateProfile } from "@/src/lib/profile";
+import { getProfile, updateProfile } from "@/lib/client/profile";
 
 export default function ProfileForm({ onClose }) {
   const [form, setForm] = useState({

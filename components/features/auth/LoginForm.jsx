@@ -3,8 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { loginUser, loginWithGoogle } from "../../../src/lib/auth";
-import { useGoogleSignIn } from "../../../src/lib/useGoogleSignIn";
+import { loginUser, loginWithGoogle } from "@/lib/client/auth";
+import { useGoogleSignIn } from "@/lib/client/useGoogleSignIn";
 
 export default function LoginForm({ 
   onClose, 

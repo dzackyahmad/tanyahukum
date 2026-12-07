@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { uploadAvatar, updateProfile } from "@/src/lib/profile";
-import ImageCropperModal from "@/components/features/shared/ImageCropperModal";
-import ConfirmDeleteModal from "@/components/features/shared/ConfirmDeleteModal";
+import { uploadAvatar, updateProfile } from "@/lib/client/profile";
+import ImageCropperModal from "@/components/shared/ImageCropperModal";
+import ConfirmDeleteModal from "@/components/shared/ConfirmDeleteModal";
 
 export default function ProfileCard({ user, onChange }) {
   const [uploading, setUploading] = useState(false);

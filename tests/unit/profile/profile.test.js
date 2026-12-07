@@ -5,12 +5,12 @@ import jwt from 'jsonwebtoken';
 // ─────────────────────────────────────────────────────────────────────────────
 // Unit Tests: GET/PATCH/DELETE /api/profile
 // Cakupan: auth, profile retrieval, update fields, password change, delete
-// Note: profile/route.js uses src/lib/auth-server which uses jsonwebtoken (sync).
+// Note: profile/route.js uses lib/auth-server which uses jsonwebtoken (sync).
 // We generate real JWT tokens so verifyToken passes without additional mocking.
 // ─────────────────────────────────────────────────────────────────────────────
 
 const TEST_JWT_SECRET = 'profile-test-secret-key';
-process.env.JWT_SECRET = TEST_JWT_SECRET; // Used by src/lib/auth-server verifyToken
+process.env.JWT_SECRET = TEST_JWT_SECRET; // Used by lib/auth-server verifyToken
 const VALID_TOKEN = jwt.sign({ userId: 'u1', email: 'user@test.com', role: 'USER' }, TEST_JWT_SECRET);
 
 const baseRoute = '@/app/api/profile/route.js';

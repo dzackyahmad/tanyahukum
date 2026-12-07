@@ -1,8 +1,8 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// Unit Tests: src/lib/termsConsent.js (persetujuan S&K + Kebijakan Privasi akun baru)
+// Unit Tests: lib/client/termsConsent.js (persetujuan S&K + Kebijakan Privasi akun baru)
 // ─────────────────────────────────────────────────────────────────────────────
 
-describe('src/lib/termsConsent', () => {
+describe('lib/client/termsConsent', () => {
   let t;
   let store;
 
@@ -15,7 +15,7 @@ describe('src/lib/termsConsent', () => {
     };
     global.window = { dispatchEvent: jest.fn() };
     global.Event = class { constructor(type) { this.type = type; } };
-    t = await import('@/src/lib/termsConsent');
+    t = await import('@/lib/client/termsConsent');
   });
 
   afterEach(() => {

@@ -87,7 +87,7 @@ describe('SECURITY: XSS Payload Handling', () => {
   });
 
   test('S-XSS-02: profile name update accepts HTML but response is JSON (not rendered server-side)', async () => {
-    jest.mock('../../../src/lib/auth-server', () => ({
+    jest.mock('@/lib/auth-server', () => ({
       verifyToken: jest.fn().mockResolvedValue({ userId: 'u1' }),
     }), { virtual: true });
 

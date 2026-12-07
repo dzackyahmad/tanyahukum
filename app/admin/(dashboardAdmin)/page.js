@@ -7,10 +7,10 @@ import AdminHeader from "@/components/layout/AdminHeader";
 import AppShell from "@/components/layout/AppShell";
 import DashboardSection from "@/components/features/dashboard/DashboardSection";
 
-import AdminPopularDocs from "@/components/features/dashboardAdmin/AdminPopularDocs";
-import AdminActivityList from "@/components/features/dashboardAdmin/AdminActivityList";
-import AdminChart from "@/components/features/dashboardAdmin/AdminChart";
-import AdminDocDetailModal from "@/components/features/dataAdmin/AdminDocDetailModal";
+import AdminPopularDocs from "@/components/admin/dashboard/AdminPopularDocs";
+import AdminActivityList from "@/components/admin/dashboard/AdminActivityList";
+import AdminChart from "@/components/admin/dashboard/AdminChart";
+import AdminDocDetailModal from "@/components/admin/data/AdminDocDetailModal";
 
 // Utility
 function formatBytes(bytes) {

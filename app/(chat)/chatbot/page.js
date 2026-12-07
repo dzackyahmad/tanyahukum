@@ -10,8 +10,8 @@ import AboutModal from "@/components/features/about/AboutModal";
 import AppShell from "@/components/layout/AppShell";
 import OnboardingTour from "@/components/features/onboarding/OnboardingTour";
 
-import { getProfile } from "@/src/lib/profile";
-import { useTermsSettled } from "@/src/lib/termsConsent";
+import { getProfile } from "@/lib/client/profile";
+import { useTermsSettled } from "@/lib/client/termsConsent";
 
 export default function ChatbotPage() {
   const [isOpen, setIsOpen] = useState(true);

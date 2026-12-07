@@ -10,8 +10,11 @@
 !.yarn/releases
 !.yarn/versions
 
-# testing
+# testing (hasil generate otomatis, tidak perlu di-commit)
 /coverage
+/test-results/
+/playwright-report/
+/junit.xml
 
 # next.js
 /.next/
@@ -23,6 +26,9 @@
 *.txt
 *.html
 *.py
+# Pengecualian: penjelasan isi folder dan skrip evaluasi Ragas (bukti evaluasi)
+!README.txt
+!tests/evaluasi/ragas/*.py
 
 # misc
 .DS_Store
@@ -36,6 +42,7 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
 
 # vercel
 .vercel
@@ -53,8 +60,11 @@ golden-dataset/
 *.pdf
 ragas_eval/
 
-# PPL-II Ragas (virtualenv & cache Python lokal)
-tests/PPL-II/ragas/.venv/
+# Evaluasi Ragas (virtualenv & cache Python lokal)
+tests/evaluasi/ragas/.venv/
 __pycache__/
 CLAUDE.md
 AGENTS.md
+
+# Arsip lokal (tidak di-commit)
+docs/ppl2/Revisi_Doktek_*.zip

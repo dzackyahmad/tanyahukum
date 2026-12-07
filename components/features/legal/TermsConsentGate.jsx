@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { LEGAL_DOCS, LEGAL_PATHS, EFFECTIVE_DATE } from "./legalContent";
 import { Block } from "./LegalDocument";
-import { requiresConsent, storedTermsStatus, saveTermsStatus } from "@/src/lib/termsConsent";
+import { requiresConsent, storedTermsStatus, saveTermsStatus } from "@/lib/client/termsConsent";
 
 // Layar persetujuan untuk akun baru: muncul setelah mendaftar (sebelum tur pengenalan) dan
 // tidak bisa ditutup sampai kedua dokumen dicentang lalu tombol "Setuju & Lanjutkan" ditekan.

@@ -156,7 +156,7 @@ describe('LOGIN GOOGLE', () => {
 describe('LOGOUT', () => {
   test('S-OUT-01: cookie sesi tetap dihapus walau Supabase error', async () => {
     jest.resetModules();
-    jest.doMock('@/utils/supabase/server', () => ({
+    jest.doMock('@/lib/supabase/server', () => ({
       createClient: jest.fn().mockRejectedValue(new Error('Supabase URL dan Anon Key belum diset.')),
     }));
     const { POST } = await import('@/app/api/logout/route.js');
@@ -223,7 +223,7 @@ describe('PROFIL', () => {
 describe('UPLOAD — validasi isi file (magic bytes)', () => {
   function mockSupabase() {
     const upload = jest.fn().mockResolvedValue({ data: {}, error: null });
-    jest.doMock('@/utils/supabase/server', () => ({
+    jest.doMock('@/lib/supabase/server', () => ({
       createAdminClient: jest.fn().mockResolvedValue({
         storage: {
           listBuckets: jest.fn().mockResolvedValue({ data: [{ name: 'legal-documents' }] }),

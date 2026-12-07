@@ -8,7 +8,7 @@ import AdminHeader from "@/components/layout/AdminHeader";
 import AppShell from "@/components/layout/AppShell";
 
 // 2. Fitur Khusus Halaman Data (Import dari folder baru pilihanmu)
-import AdminDataList from "@/components/features/dataAdmin/AdminDataList";
+import AdminDataList from "@/components/admin/data/AdminDataList";
 
 export default function PusatDataHukumPage() {
   const [isOpen, setIsOpen] = useState(true);
